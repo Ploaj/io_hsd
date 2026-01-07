@@ -411,7 +411,6 @@ def export_mesh(obj, arm_obj, bones, bone_world_matrix_inv, context):
         "material": export_material(mesh.materials[0]) if len(mesh.materials) > 0 else {}
     }
 
-
 # ------------------------------------------------------------
 # Export Scene
 # ------------------------------------------------------------

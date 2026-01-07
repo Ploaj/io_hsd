@@ -319,6 +319,7 @@ def import_meshdata(mesh_data, arm, bones, directory):
     # --------------------------------------------------
     # IMPORT SKIN
     # --------------------------------------------------
+
     if "GX_VA_PNMTXIDX" in mesh_data["data"]:
         mtxid = mesh_data["data"]["GX_VA_PNMTXIDX"]
         vcount = len(obj.data.vertices)
@@ -380,6 +381,7 @@ def import_skl(filepath):
         created.append(eb)
         
         # Prevent zero-length collapse
+        eb.head = Vector((0, 0, 0))
         eb.tail = eb.head + Vector((0, EPS, 0))
 
     # Parent bones
@@ -399,14 +401,16 @@ def import_skl(filepath):
         pb.rotation_mode = 'XYZ'
         pb.location = (b["tx"], b["ty"], b["tz"])
         pb.rotation_euler = (b["rx"], b["ry"], b["rz"])
-        pb.scale = (b["sx"], b["sy"], b["sz"])
+        pb.scale = (1, 1, 1)
 
     # Bake to rest pose
     bpy.ops.pose.armature_apply()
-    for pb in obj.pose.bones:
+    for i, pb in enumerate(obj.pose.bones):
         pb.location = (0, 0, 0)
         pb.rotation_euler = (0, 0, 0)
-        pb.scale = (1, 1, 1)
+        
+        b = bones[i]
+        pb.scale = (b["sx"], b["sy"], b["sz"])
 
     arm.display_type = 'STICK'
     arm.show_axes = True

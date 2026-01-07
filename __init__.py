@@ -10,7 +10,7 @@ bl_info = {
 
 import bpy
 from .shader import load_shaders, hsd_texture_frame_handler
-from .properties import HSDMaterialProps, HSDSceneProps, HSDTextureEntry, HSDTextureProps
+from .properties import HSDMaterialProps, HSDSceneProps, HSDTextureEntry, HSDTextureProps, HSDMeshProps
 from .ui import HSD_UL_TextureLayerList, HSD_PT_HSDScene, HSD_PT_HSD, HSD_PT_Material, HSD_PT_TextureLayer
 from .operators import HSD_OT_shader_gen, HSD_OT_texture_add, HSD_OT_texture_remove, HSD_OT_texture_move, HSD_OT_AnimTextureAdd, HSD_OT_AnimTextureRemove, IMPORT_OT_hsd_skl, EXPORT_OT_hsd_skl
 
@@ -34,6 +34,7 @@ classes = (
     HSDTextureEntry,
     HSDTextureProps,
     HSDMaterialProps,
+    HSDMeshProps,
     
     HSD_UL_TextureLayerList,
     
@@ -64,6 +65,10 @@ def register():
     for cls in classes:
         bpy.utils.register_class(cls)
 
+    bpy.types.Mesh.hsd = bpy.props.PointerProperty(
+        type=HSDMeshProps
+    )
+
     bpy.types.Material.hsd = bpy.props.PointerProperty(
         type=HSDMaterialProps
     )
@@ -91,6 +96,9 @@ def unregister():
         
     if hasattr(bpy.types.Scene, "hsd_settings"):
         del bpy.types.Scene.hsd_settings
+
+    if hasattr(bpy.types.Mesh, "hsd"):
+        del bpy.types.Mesh.hsd
 
     for cls in reversed(classes):
         if cls in bpy.types.__dict__:

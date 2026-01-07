@@ -568,3 +568,10 @@ class HSDMaterialProps(bpy.types.PropertyGroup):
         
         for t in self.textures:
             t.on_shader_gen()
+
+class HSDMeshProps(bpy.types.PropertyGroup):
+    export: BoolProperty(
+        name="Export",
+        default=True,
+    )
+    

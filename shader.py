@@ -38,10 +38,10 @@ def load_shaders():
         ]
         data_to.node_groups = groups_to_append
 
-    if groups_to_append:
-        print(f"Loaded node groups: {', '.join(groups_to_append)}")
-    else:
-        print("All node groups already loaded.")
+    # if groups_to_append:
+    #     print(f"Loaded node groups: {', '.join(groups_to_append)}")
+    # else:
+    #     print("All node groups already loaded.")
 
 # ------------------------------------------------------------
 # Shader Node Helpers
