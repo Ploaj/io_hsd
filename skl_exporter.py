@@ -337,14 +337,23 @@ def export_mesh(obj, arm_obj, bones, bone_world_matrix_inv, context):
                 vert_map[k] = idx
 
                 v = mesh.vertices[loop.vertex_index]
+                
+                # Build transform matrices
+                obj_to_world = BLENDER_TO_ENGINE @ obj.matrix_world
+                
+                normal_matrix = (
+                    bone_world_matrix_inv.to_3x3() @
+                    obj_to_world.to_3x3()
+                ).inverted().transposed()
 
                 # Position
-                p = BLENDER_TO_ENGINE @ obj.matrix_world @ v.co
+                p = obj_to_world @ v.co
                 p = bone_world_matrix_inv @ p
                 positions.append((r6(p.x), r6(p.y), r6(p.z)))
 
                 # Normal
-                n = loop.normal
+                n = normal_matrix @ loop.normal
+                n.normalize()
                 normals.append((r6(n.x), r6(n.y), r6(n.z)))
 
                 # UVs
@@ -387,19 +396,19 @@ def export_mesh(obj, arm_obj, bones, bone_world_matrix_inv, context):
         triangles.append((face[0], face[2], face[1]))
 
     # Flatten arrays
-    data = {
-        "GX_VA_POS": [c for v in positions for c in v],
-        "GX_VA_NRM": [c for n in normals for c in n],
-    }
+    data = {}
 
-    for name, layer in uvs.items():
-        data[name] = [c for uv in layer for c in uv]
+    if has_skin:
+        data["GX_VA_PNMTXIDX"] = list(range(len(positions)))
+
+    data["GX_VA_POS"] = [c for v in positions for c in v]
+    data["GX_VA_NRM"] = [c for n in normals for c in n]
 
     for name, layer in colors.items():
         data[name] = [c for col in layer for c in col]
 
-    if has_skin:
-        data["GX_VA_PNMTXIDX"] = list(range(len(positions)))
+    for name, layer in uvs.items():
+        data[name] = [c for uv in layer for c in uv]
 
     return {
         "data": data,
@@ -416,9 +425,19 @@ def export_mesh(obj, arm_obj, bones, bone_world_matrix_inv, context):
 # ------------------------------------------------------------
 
 def export_skl(filepath, context):
-    arm = find_armature(context)
-    if not arm:
-        raise RuntimeError("No armature found")
+    # arm = find_armature(context)
+    # if not arm:
+    #     raise RuntimeError("No armature found")
+
+    if len(context.selected_objects) == 0:
+        return
+
+    obj = context.selected_objects[0]
+
+    if not obj.type == "ARMATURE":
+        return
+    
+    arm = obj
 
     bones, binds = export_bones(arm)
 
@@ -431,12 +450,15 @@ def export_skl(filepath, context):
             else:
                 idx = next((i for i, b in enumerate(bones) if b["name"] == parent_bone), -1)
             
-            bind = BLENDER_TO_ENGINE
+            bind = Matrix.Identity(4)
             if idx >= 0:
                 bind = binds[idx] # arm.matrix_world * binds[idx]
 #            else:
 #                bind = BLENDER_TO_ENGINE * arm.matrix_world
-                
+
+            if idx == -1:
+                idx = 0
+
             bones[idx]["mesh"].append(export_mesh(obj, arm, bones, bind, context))
 
     with open(filepath, "w") as f:
